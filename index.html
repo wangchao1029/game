@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>色彩碰撞 | 高一11班 王梓乔 期末作业</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #e94560;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        #gameBoard {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 0 auto;
+            max-width: 400px;
+        }
+
+        .block {
+            aspect-ratio: 1/1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .block:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #e94560;
+        }
+
+        .btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #ff6b81;
+        }
+
+        .footer-info {
+            margin-top: 30px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .deploy-link {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(233, 69, 96, 0.2);
+            border-radius: 8px;
+        }
+
+        .deploy-link a {
+            color: #e94560;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1> 色彩碰撞</h1>
+            <p>学号：251131 | 高一11班 王梓乔 | 信息科技期末作业</p >
+        </header>
+
+        <div class="info-bar">
+            <div>得分：<span id="score">0</span></div>
+            <div>目标：<span id="target">200</span>分</div>
+            <div>步数：<span id="steps">20</span></div>
+        </div>
+
+        <div id="gameBoard"></div>
+
+        <div class="footer-info">
+            <h3> 作品说明</h3>
+            <p>
+                这是一款创新的消除类小游戏，点击相邻同色方块即可消除并得分，一次性消除越多得分越高。
+                目标是在20步内达到目标分数，考验你的策略规划能力。
+            </p >
+
+            <h3> 创新点</h3>
+            <ul style="margin-left: 20px; line-height: 1.8;">
+                <li>连击加分机制，消除越多分数翻倍</li>
+                <li>步数限制，增加游戏挑战性</li>
+                <li>动态生成的方块，每局体验不同</li>
+                <li>响应式界面，适配不同设备</li>
+            </ul>
+
+            <div class="deploy-link">
+                <p><strong> 可公开访问链接：</strong></p >
+                <a href=" " target="_blank">https://htmlpreview.github.io/?https://raw.githubusercontent.com/wangchao1029/game/main/index.html</a >
+                <p style="font-size: 12px; margin-top: 5px;">可直接点击打开游戏</p >
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="startModal">
+        <div class="modal-content">
+            <h2>欢迎来到色彩碰撞！</h2>
+            <p>点击相邻的同色方块即可消除并得分</p >
+            <p>一次性消除越多，分数越高</p >
+            <p>在20步内达到目标分数即可通关</p >
+            <button class="btn" onclick="startGame()">开始游戏</button>
+        </div>
+    </div>
+
+    <div class="modal" id="endModal" style="display: none;">
+        <div class="modal-content">
+            <h2 id="endTitle">游戏结束</h2>
+            <p>你的得分：<span id="finalScore">0</span></p >
+            <p id="endMessage"></p >
+            <button class="btn" onclick="restartGame()">再玩一次</button>
+        </div>
+    </div>
+
+<script>
+    const board = document.getElementById('gameBoard');
+    const scoreEl = document.getElementById('score');
+    const stepsEl = document.getElementById('steps');
+    const targetEl = document.getElementById('target');
+    const startModal = document.getElementById('startModal');
+    const endModal = document.getElementById('endModal');
+    const endTitle = document.getElementById('endTitle');
+    const finalScoreEl = document.getElementById('finalScore');
+    const endMessage = document.getElementById('endMessage');
+
+    const colors = ['#e94560', '#00b894', '#fdcb6e', '#74b9ff', '#a29bfe'];
+    const rows = 8;
+    const cols = 8;
+    let boardData = [];
+    let score = 0;
+    let steps = 20;
+    let target = 200;
+    let gameActive = false;
+
+    function initBoard() {
+        board.innerHTML = '';
+        boardData = [];
+        for (let i = 0; i < rows; i++) {
+            boardData[i] = [];
+            for (let j = 0; j < cols; j++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                boardData[i][j] = color;
+                const block = document.createElement('div');
+                block.className = 'block';
+                block.style.backgroundColor = color;
+                block.dataset.row = i;
+                block.dataset.col = j;
+                block.addEventListener('click', () => handleClick(i, j));
+                board.appendChild(block);
+            }
+        }
+    }
+
+    function handleClick(row, col) {
+        if (!gameActive) return;
+        const color = boardData[row][col];
+        const matched = [];
+        findConnected(row, col, color, matched);
+
+        if (matched.length >= 2) {
+            matched.forEach(([r, c]) => {
+                boardData[r][c] = null;
+            });
+
+            const points = matched.length * 10 * Math.ceil(matched.length / 3);
+            score += points;
+            steps--;
+
+            scoreEl.textContent = score;
+            stepsEl.textContent = steps;
+
+            dropBlocks();
+            fillEmpty();
+            checkGameOver();
+        }
+    }
+
+    function findConnected(row, col, color, matched) {
+        if (row < 0 || row >= rows || col < 0 || col >= cols) return;
+        if (boardData[row][col] !== color) return;
+        if (matched.some(([r, c]) => r === row && c === col)) return;
+
+        matched.push([row, col]);
+        findConnected(row + 1, col, color, matched);
+        findConnected(row - 1, col, color, matched);
+        findConnected(row, col + 1, color, matched);
+        findConnected(row, col - 1, color, matched);
+    }
+
+    function dropBlocks() {
+        for (let c = 0; c < cols; c++) {
+            let writePos = rows - 1;
+            for (let r = rows - 1; r >= 0; r--) {
+                if (boardData[r][c] !== null) {
+                    if (r !== writePos) {
+                        boardData[writePos][c] = boardData[r][c];
+                        boardData[r][c] = null;
+                    }
+                    writePos--;
+                }
+            }
+        }
+    }
+
+    function fillEmpty() {
+        for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+                if (boardData[i][j] === null) {
+                    boardData[i][j] = colors[Math.floor(Math.random() * colors.length)];
+                }
+            }
+        }
+        renderBoard();
+    }
+
+    function renderBoard() {
+        const blocks = document.querySelectorAll('.block');
+        blocks.forEach((block, idx) => {
+            const r = Math.floor(idx / cols);
+            const c = idx % cols;
+            block.style.backgroundColor = boardData[r][c];
+        });
+    }
+
+    function checkGameOver() {
+        if (steps <= 0) {
+            gameActive = false;
+            finalScoreEl.textContent = score;
+            if (score >= target) {
+                endTitle.textContent = " 恭喜通关！";
+                endMessage.textContent = `你成功达到了目标分数！最终得分：${score}`;
+            } else {
+                endTitle.textContent = " 游戏结束";
+                endMessage.textContent = `差一点就成功了！再试一次吧`;
+            }
+            endModal.style.display = 'flex';
+        }
+    }
+
+    function startGame() {
+        startModal.style.display = 'none';
+        gameActive = true;
+        initBoard();
+        score = 0;
+        steps = 20;
+        scoreEl.textContent = score;
+        stepsEl.textContent = steps;
+    }
+
+    function restartGame() {
+        endModal.style.display = 'none';
+        startGame();
+    }
+</script>
+</body>
+</html>
